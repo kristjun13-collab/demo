@@ -1,86 +1,50 @@
-# Customer Churn Prediction
+# 基于机器学习的糖尿病风险预测系统
 
-An end-to-end data science project to explore customer churn, identify its key drivers, and build an interpretable machine-learning model to estimate churn risk.
+基于 BRFSS2015 健康指标数据集，使用机器学习算法构建糖尿病风险预测系统。
 
-> **Project status:** Setup and data exploration phase. Model results will be added only after experiments are run and validated.
+## 数据集
+- 来源：Kaggle — `diabetes_binary_health_indicators_BRFSS2015.csv`
+- 样本量：253,680 行，22 个原始特征
+- 目标变量：`Diabetes_binary`（0=无糖尿病，1=糖尿病，占比 13.93%，存在类别不平衡）
 
-## Business problem
-
-Customer churn affects recurring revenue and makes retention planning harder. This project will use customer account and service information to:
-
-- Measure and describe customer churn.
-- Explore which customer characteristics are associated with churn.
-- Build and evaluate classification models.
-- Explain model predictions and translate findings into practical retention insights.
-
-## Dataset
-
-The project is designed around the **IBM Telco Customer Churn** dataset.
-
-- Source: [IBM Telco Customer Churn on GitHub](https://github.com/IBM/telco-customer-churn-on-icp4d)
-- Alternative download page: [Kaggle – Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
-
-Download the data yourself and follow [data/README.md](data/README.md). The raw dataset is intentionally not committed to this repository.
-
-## Planned workflow
-
-1. **Data understanding:** inspect schema, data quality, target distribution, and business context.
-2. **Exploratory analysis:** examine churn patterns across contract, tenure, billing, and service features.
-3. **SQL analysis:** answer business questions using joins, CTEs, aggregations, and window functions where appropriate.
-4. **Feature preparation:** handle missing values, encode categorical variables, and establish leakage-safe preprocessing.
-5. **Modeling:** create a baseline and compare suitable classification models.
-6. **Evaluation:** use metrics appropriate for class imbalance, including precision, recall, F1, ROC-AUC, and PR-AUC.
-7. **Interpretation:** analyze important features and model behavior.
-8. **Deployment extension:** expose the selected model through an API and document reproducible usage.
-
-## Repository structure
-
-```text
-.
-├── data/
-│   └── README.md
-├── notebooks/
-│   └── README.md
-├── sql/
-│   └── README.md
-├── src/
-│   └── README.md
-├── reports/
-├── requirements.txt
-└── README.md
+## 项目结构
+```
+diabetes-risk-prediction/
+├── app.py                # Streamlit 预测系统(主入口)
+├── scripts/
+│   ├── 1_preprocess.py   # 数据探索 + 预处理 + 特征工程
+│   └── 2_train.py        # 模型训练与对比
+├── data/                 # 数据集
+├── models/               # 训练产物(模型/指标/特征重要性)
+├── figures/              # 可视化图表
+└── venv/                 # 虚拟环境
 ```
 
-## Getting started
-
-Create and activate a virtual environment, then install dependencies:
-
+## 运行步骤
 ```bash
-python -m venv .venv
-# macOS / Linux
-source .venv/bin/activate
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
+# 1. 进入项目目录
+cd diabetes-risk-prediction
 
-pip install -r requirements.txt
+# 2. 激活虚拟环境(Windows)
+venv\Scripts\activate
+
+# 3. 数据预处理
+python scripts/1_preprocess.py
+
+# 4. 模型训练(4算法对比)
+python scripts/2_train.py
+
+# 5. 启动预测系统
+streamlit run app.py
 ```
 
-Place the downloaded CSV at `data/raw/WA_Fn-UseC_-Telco-Customer-Churn.csv` (or update the notebook path to match your downloaded filename).
+## 算法与结果
+- 对比算法：逻辑回归、决策树、随机森林、XGBoost
+- 数据划分：分层抽样，训练集 80%、测试集 20%，固定随机种子以便复现
+- 类别不平衡处理：SMOTENC，仅在训练集上拟合和重采样；测试集保持原始类别分布
+- 训练样本：四种算法均使用同一份重采样训练集，不做任何单独抽样
+- 评估指标：Accuracy、Precision、Recall、F1、ROC-AUC，并记录训练耗时
+- 最优模型按测试集 ROC-AUC 选取，自动保存至 `models/best_model.pkl`
 
-## Current status
-
-- [x] Create repository and project documentation
-- [ ] Download dataset and verify its source
-- [ ] Complete data-quality checks and exploratory analysis
-- [ ] Write SQL business analyses
-- [ ] Establish baseline model
-- [ ] Compare and interpret models
-- [ ] Add tests and reproducible training pipeline
-- [ ] Build and document prediction API
-
-## Reproducibility
-
-Python dependencies are listed in [requirements.txt](requirements.txt). Random seeds, evaluation choices, and experiment settings will be documented as the project develops.
-
-## Author
-
-Created as a portfolio project demonstrating practical data analysis, SQL, machine learning, and reproducible engineering practices.
+## 特征说明（21 个原始特征 + 2 个派生特征）
+- 派生特征：`BMI_cat`（BMI分箱 0-3）、`RiskCount`（风险因素计数 0-5）
